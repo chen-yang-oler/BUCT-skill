@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Writing 08 Introduction & Related Work Result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "challenge_id",
+    "case_id",
+    "status",
+    "language",
+    "summary",
+    "metrics",
+    "artifacts",
+    "sources",
+    "change_records",
+    "uncertainties",
+    "verification"
+  ],
+  "properties": {
+    "schema_version": {"type": "string"},
+    "challenge_id": {"type": "string"},
+    "case_id": {"type": "string"},
+    "status": {"type": "string"},
+    "language": {"type": "string"},
+    "summary": {"type": "string"},
+    "manuscript": {"type": "string"},
+    "metrics": {"type": "object"},
+    "artifacts": {"type": "object"},
+    "sources": {"type": "array"},
+    "claim_evidence": {"type": "array"},
+    "research_gaps": {"type": "array"},
+    "contributions": {"type": "array"},
+    "change_records": {"type": "array"},
+    "uncertainties": {"type": "array"},
+    "verification": {"type": "object"}
+  }
+}
