@@ -1,0 +1,13 @@
+{
+  "case_id": "example-introduction",
+  "output_contract": {
+    "required_fields": [
+      "case_id",
+      "status",
+      "deliverable",
+      "evidence_map",
+      "change_log",
+      "preserved_facts"
+    ]
+  }
+}

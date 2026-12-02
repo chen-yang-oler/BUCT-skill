@@ -1,0 +1,95 @@
+{
+  "title": "Humidity-gradient evaluation",
+  "background": "Dry-condition testing provides a baseline for method A [1].",
+  "related_work": "Method A was assessed under dry conditions [1].",
+  "research_gap": "The supplied study [1] leaves performance along a humidity gradient unresolved.",
+  "contributions": "This study evaluates that gradient with method B.",
+  "evidence": [
+    {
+      "id": "E1",
+      "source": "paper.txt",
+      "locator": "line 1",
+      "excerpt": "Method A was evaluated only under dry conditions. No humidity-gradient tests were reported.",
+      "text_path": "paper.txt"
+    },
+    {
+      "id": "E2",
+      "source": "manuscript.txt",
+      "source_kind": "manuscript",
+      "locator": "line 1",
+      "excerpt": "The study evaluates the humidity gradient using method B.",
+      "text_path": "manuscript.txt"
+    }
+  ],
+  "claims": [
+    {
+      "id": "B1",
+      "section": "background",
+      "statement": "Method A has a dry baseline.",
+      "evidence_ids": [
+        "E1"
+      ],
+      "source_ids": [
+        "paper.txt"
+      ]
+    },
+    {
+      "id": "R1",
+      "section": "related_work",
+      "statement": "The study used dry conditions.",
+      "evidence_ids": [
+        "E1"
+      ],
+      "source_ids": [
+        "paper.txt"
+      ]
+    },
+    {
+      "id": "G1",
+      "section": "research_gap",
+      "statement": "Gradient performance remains unresolved within the supplied study.",
+      "status": "inference",
+      "scope": "supplied study",
+      "reason": "No gradient tests in the supplied study.",
+      "depends_on": [
+        "R1"
+      ],
+      "evidence_ids": [
+        "E1"
+      ],
+      "source_ids": [
+        "paper.txt"
+      ]
+    },
+    {
+      "id": "K1",
+      "section": "contributions",
+      "statement": "The study evaluates the gradient using B.",
+      "evidence_ids": [
+        "E2"
+      ],
+      "source_ids": [
+        "manuscript.txt"
+      ],
+      "work_status": "completed"
+    }
+  ],
+  "comparison_matrix": [
+    {
+      "id": "M1",
+      "group": "test conditions",
+      "object": "Method A",
+      "route": "dry baseline",
+      "conditions": [
+        "dry"
+      ],
+      "limitation": "No gradient test",
+      "evidence_ids": [
+        "E1"
+      ],
+      "claim_ids": [
+        "R1"
+      ]
+    }
+  ]
+}

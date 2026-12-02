@@ -1,0 +1,20 @@
+{
+  "case_id": "synthetic-latex-positive",
+  "output_contract": {
+    "fields": [
+      "case_id",
+      "success",
+      "compile_status",
+      "engine",
+      "passes",
+      "errors",
+      "warnings",
+      "rerun_warnings",
+      "converged",
+      "static_issues",
+      "static_issue_ids",
+      "artifacts",
+      "provenance"
+    ]
+  }
+}

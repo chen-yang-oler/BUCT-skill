@@ -1,34 +1,55 @@
-# 阅读 15｜文献知识图谱构建（`reading-15-knowledge-graph`）
+# 使用说明：paper-knowledge-graph-builder
 
-> 将多篇科研论文（JATS/JSON 清单、PDF、DOCX、Markdown/TXT、HTML、LaTeX）构建为**逐句可溯源、可重放查询、支持增量更新**的多论文知识图谱。
+## 核心定位与功能
 
-## 1. 核心工作流
+本 Skill 用于将一组科研论文整理为附带可核验依据的知识图谱：涵盖 10 类受控实体类型与 33 项受控关系词表（词表详见 `references/relations.csv`）。每个节点名称或别名须在其来源文档中真实出现，每条边的证据均须逐字回查；别名合并须保留对齐依据；跨文献冲突保持双边留存；支持 CSV、GraphML、JSON-LD 与 JSON 四种格式导出；支持实体、关系、文档与两跳路径四类带证据查询；新增论文时可在保留既有编号的基础上完成增量合并。
 
-完整容器运行命令见 [SKILL.md](SKILL.md)：
+## 与基础 Agent 的能力对比
 
-1. `scripts/prepare.py`：摄取多格式语料（含双栏 PDF 版面与表格还原、JATS XML 公式与表注提取、同篇多格式去重、缩写冲突扫描），输出 `reader/<source_id>.md`、未截断 `case_brief.md`、`answer_template.json`、`kg_draft_template.json` 及保底骨架 `result.json`。
-2. `scripts/find.py`：按全文关键词、论文 `source_id`、章节、表格、缩写冲突（`--abbreviations`）、边界与否定句（`--boundaries`）、JATS XML 公式（`--xml-formulas`）或 PDF 原页截图（`--render-page`）快速精读定位。
-3. 执行 Agent 精读原文并编写 `/app/work/r15/kg_draft.json`（及按需编写 `answer.json`）。
-4. `scripts/finalize.py`：逐字核验每条短引并强制非 PDF 文档保持 `pdf_page=null`、按篇解释缩写、通过 `instance_of` 保持跨篇实验实例隔离、检测矛盾关系、执行 8 类可重放查询、导出 `kg.graphml` / `kg.dot` / `kg_report.md` / `graph_preview.png`，并按 `output_contract` 打包输出 `/app/output/result.json`。
+| 维度 | 基础 Agent | 本 Skill |
+|---|---|---|
+| 实体 | 容易凭常识自行补全（如“Adam 优化器”） | 名称或别名必须命中原文，否则触发 `entity_real` 违例 |
+| 关系 | 使用自由文本且易出现方向错位 | 采用受控关系词表与端点存在性双重校验 |
+| 证据 | 仅模糊标注“见论文” | 依据逐字片段回查对应文档，不匹配即报 `verbatim` 违例 |
+| 别名 | 易产生重复节点 | 规范化名称归一并留存合并依据 |
+| 冲突 | 往往静默二选一裁决 | 保持双边留存并生成冲突清单，不做擅自裁决 |
+| 查询 | 仅提供口头文字描述 | 通过四模板脚本检索，命中附带证据，未命中说明原因 |
 
-## 2. 目录结构与可复用资源
-
-- `SKILL.md`：Agent 运行指南与溯源红线
-- `schemas/kg_ontology.yaml`：实体类型、27 个有向关系及互斥对、5 级证据强度与保守对齐策略
-- `schemas/kg_schema.json` 与 `schemas/query_templates.yaml`：图谱 JSON Schema 与 8 类查询模板
-- `templates/kg_draft_template.json`：`kg_draft.json` 最小模板
-- `scripts/`：解析内核（`parse_pdf.py`、`extract_tables.py` 等）、`ingest_corpus.py`、`prepare.py`、`find.py`、`kg_engine.py`、`finalize.py`、`self_test.py`
-- `examples/`：合成光学示例输入、草稿与示意输出（标明为示例）
-- `benchmarks/validator_benchmark.md`：本地多场景自测与真实论文验证报告
-
-## 3. 本地验收命令
+## 标准调用步骤
 
 ```bash
-export PYTHONDONTWRITEBYTECODE=1
-python3 -B scripts/self_test.py --out-dir ../local_r15_test
+# 0. 准备语料：每篇论文导出至 corpus/<dockey>.txt
+# 1. 模型抽取（依据 schema.md）→ 生成 work/graph.json
+# 2. 确定性校验（零模型请求）
+python3 scripts/graph_validate.py work/graph.json corpus/ --vocab references/relations.csv --out work/validate.json
+# 3. 图谱查询与多格式导出（零模型请求）
+python3 scripts/query_graph.py work/graph.json queries.json --out work/answers.json
+python3 scripts/graph_export.py work/graph.json --outdir output/
+# 4. 增量合并（存在新论文时）
+python3 scripts/incremental.py work/graph.json work/new_paper.json --out work/graph_merged.json --report work/merge_report.json
 ```
 
-## 4. 依赖与限制
+## 运行依赖
 
-- 核心图谱、查询、GraphML/DOT/Markdown 导出及契约校验基于 Python 3.10+ 标准库与 `PyYAML`；PDF 解析与 `graph_preview.png` 渲染使用 `PyMuPDF`（`fitz`），扫描页自动回退 OCR（若容器未配置 OCR 引擎，则如实降级标注）。
-- 默认流程不再通过硬编码规则猜测抽取关系，须由执行 Agent 精读 `reader/*.md` 后写入 `kg_draft.json`，以确保实体与关系同原文语义严格一致。
+- Python 3.9+ 标准库环境，不依赖第三方库；
+- 仅阶段 0 需要调用模型请求。
+
+## 输入要求
+
+- 每篇论文需对应一份独立全文文本（PDF 请先提取全文），并保持 `dockey` 命名稳定；
+- 图谱 JSON 字段契约以 `references/schema.md` 为准。
+
+## 输出契约
+
+- `graph.json` 与四类衍生导出：`nodes.csv`、`edges.csv`、`graph.graphml`、`graph.jsonld`；
+- `queries.json`/`answers.json`、`validate.json`、`merge_report.json` 及汇总结果 `result.json`。
+
+## 异常处理策略
+
+- 某篇文档全文缺失时，该文档名下的边均会在 `verbatim` 检查中标注为“无法回查”；
+- 同名实指不同对象时，拆分为双节点并补充 `disambiguation_note`；
+- 出现受控词表之外的关系词时，触发 `relation` 违例，须经人工复核后再决定是否新增词条。
+
+## 维护信息
+
+版本 1.0。受控关系词表与 Nanopublication 任务保持共用。

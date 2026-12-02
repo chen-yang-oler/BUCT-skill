@@ -1,0 +1,27 @@
+{
+  "case_id": "<来自 /input/case.json>",
+  "status": "success | partial | blocked",
+  "output": {
+    "graph": "graph.json",
+    "exports": ["nodes.csv", "edges.csv", "graph.graphml", "graph.jsonld"],
+    "queries": "queries.json",
+    "answers": "answers.json",
+    "validation": "validate.json",
+    "nodes": 0, "edges": 0,
+    "validation_issue_kinds": {},
+    "queries_answerable": 0
+  },
+  "sources": [
+    {"edge": "E001", "source_doc": "zhang2023", "loc": {"page": 3, "block": "B0088"},
+    "evidence_quote": "..."}
+  ],
+  "uncertainty": [
+    {"kind": "conflict", "subject": "N001", "predicate": "outperforms",
+     "note": "跨文献冲突双边保留，未裁决"}
+  ],
+  "change_records": [
+    {"action": "extract", "detail": "抽取文档 2 篇，节点 24 边 31"},
+    {"action": "validate", "detail": "verbatim 违例 2 已修订"},
+    {"action": "query", "detail": "4 个查询模板，3 可回答"}
+  ]
+}

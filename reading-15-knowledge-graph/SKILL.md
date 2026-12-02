@@ -1,56 +1,63 @@
 ---
-name: reading-15-knowledge-graph
-description: 构建逐句可溯源、可重放查询且支持增量更新的多论文文献知识图谱。支持 JATS/JSON 清单、PDF、DOCX 与文本摄取，按论文隔离来源元数据与缩写释义，通过 instance_of 防止跨篇实验实例误合并，绑定逐字短引与原文位置，执行 8 类可重放查询并导出 GraphML/DOT/Markdown/PNG 预览。适用于多篇文献实体关系抽取、别名归一与跨篇对齐、来源绑定、图谱查询及增量更新任务。触发词：知识图谱、knowledge graph、实体关系抽取、别名归一、跨篇对齐、图谱查询、增量更新。
+name: paper-knowledge-graph-builder
+description: 文献知识图谱构建：从一组科研论文中抽取受控实体（10 类受控类型）与语义关系（受控词表），完成逐字证据绑定与原文回查、别名对齐及合并记录、跨文献冲突清单整理、四格式图谱导出（CSV/GraphML/JSON-LD/JSON）、四模板查询（实体邻居/关系实例/文档贡献/两跳路径）与增量更新（保留既有编号）。当任务涉及基于论文构建图谱、抽取实体与关系、别名归一、来源绑定、图谱查询或增量合并时触发。严禁凭常识补全实体，不将共现直接当作关系，不擅自裁决文献冲突。
 ---
 
-# 文献知识图谱构建（reading-15-knowledge-graph）
+# 文献图谱构建台（paper KG builder）
 
-执行目标：在 **≤ 18 次工具调用**内完成多篇文献精读、实体与有向关系抽取、跨篇保守对齐、可重放查询与契约交付。职责分工：由执行 Agent 精读原文并编写 `kg_draft.json`，配套脚本负责版面解析、逐字短引验证、缩写隔离、实例拆分、冲突检测、8 类查询引擎及 GraphML/PNG 导出。
+将一组论文整理为**抽得准、连得对、对得齐、查得到回得去**的证据绑定知识图谱。核心机制为**受控 Schema + 逐字证据回查 + 别名对齐 + 冲突双边保留**：图谱应作为原文证据的精确索引，而非模型的自由联想。
 
-## 五步执行流程
+## 适用边界
 
-1. **解析语料并生成阅读稿与保底骨架**
-   ```bash
-   export PYTHONDONTWRITEBYTECODE=1
-   S=/skills/weekly-skill
-   [ -f "$S/scripts/prepare.py" ] || S=/app/submission
-   python3 "$S/scripts/prepare.py" --input /input --case /input/case.json --work /app/work/r15 --out /app/output
-   ```
-   - 增量更新任务须追加 `--base-kg <原kg.json路径>`。
-   - **必读完整简报**：立即通读 `/app/work/r15/case_brief.md`（未截断 `task.md`、完整 `output_contract` 树、各篇 DOI 与位置类型清单、缩写冲突与共有术语提示）及 `/app/work/r15/answer_template.json`。
+- 适用范围：单篇或多篇论文的实体/关系抽取、别名归一、来源绑定、图谱导出检索及新文献增量合并。
+- 不适用范围：缺少原文材料的开放概念发散、单纯共现连边、依据模型记忆进行的“领域常识”补全。
+- 输入定位：读取 `/input/case.json` 与 `/input/task.md` 并定位论文材料（PDF 须先提取全文文本，每篇以 `<dockey>.txt` 存入语料目录）。若缺乏有效输入材料，应标为 `blocked`。
 
-2. **按篇精读原文与表格**
-   - 直接阅读 `/app/work/r15/reader/*.md`，或调用 `find.py` 定向检索：
-     ```bash
-     python3 "$S/scripts/find.py" --work /app/work/r15 --abbreviations
-     python3 "$S/scripts/find.py" --work /app/work/r15 --boundaries
-     python3 "$S/scripts/find.py" --work /app/work/r15 --xml-formulas
-     python3 "$S/scripts/find.py" --work /app/work/r15 --paper paper_2 --tables
-     python3 "$S/scripts/find.py" --work /app/work/r15 "baseline|accuracy|Table"
-     ```
-   - 若遇图片表、扫描页或复杂二维公式，可调用 `--render-page N --out-png /app/work/r15/pN.png` 核对原页。
+## 阶段 0：语料准备与抽取（脚本 + 模型）
 
-3. **编写图谱草稿与任务答案**（写入 `/app/work/r15/kg_draft.json`；长语料可拆分为 `kg_draft_1.json`、`kg_draft_2.json`）
-   - 结构参照 `/app/work/r15/kg_draft_template.json` 与 `schemas/kg_ontology.yaml`：
-     - `entities`：`label`、`entity_type`、`aliases`、`source_id`、`paragraph_id`、`quote`
-     - `relations`：`subject`、`subject_type`、`relation`、`object`、`object_type`、`polarity`（`affirmative|negative`）、`conditions`、`evidence_strength`、`source_id`、`paragraph_id`、`quote`
-     - `merge_decisions` / `do_not_merge_notes`：记录同概念对齐依据，以及跨篇不同实验实例或同名缩写的禁止合并原因
-     - `queries`：结合任务问题编写 ≥ 3 个实际查询（支持 `entity_neighborhood`、`relation_evidence_probe`、`cross_paper_shared_concepts`、`cross_paper_comparison`、`method_metric_comparison`、`paper_evidence`、`path_search`、`conflict_and_boundary_audit`）
-   - 若 `output_contract` 要求特定问答字段或自定义 JSON 结构，须将答案写入 `/app/work/r15/answer.json`（严格对齐 `answer_template.json`）。
+- 将每篇论文的全文文本导出并保存为 `<dockey>.txt`（`dockey` 取稳定引用键或文件名主干）；
+- 由模型逐篇抽取 `graph.json` 片段（具体 Schema 见 `references/schema.md`）：包括节点字段（`name`/`type`/`aliases`/`source_doc`/`evidence_quote`/`loc`）与边字段（`subject`/`predicate`/`object`/`qualifier`/`source_doc`/`evidence_quote`/`evidence_type`/`confidence`）；
+- **抽取纪律**：每个实体都必须真实出自对应的来源文档；每条边均须提供逐字证据片段；共现句不建边；无法充分确认的边标注 `confidence=low` 并写明 `confidence_basis`。
 
-4. **确定性验证、查询重放与多格式导出**（最多修正 2 轮）
-   ```bash
-   python3 "$S/scripts/finalize.py" --case /input/case.json --work /app/work/r15 --out /app/output
-   ```
-   - 优先清零 `must_fix`（`output_contract` 形状或字段错误、`unverified_quote`、`doi_leak`、`fake_pdf_page`、`insufficient_queries`、`invalid_graphml`、`base_node_ids_dropped`），再逐项复核 `warnings`；修正后重新执行 `finalize.py`。
+**预算规则**：每篇论文至多消耗 10 次模型请求（其中抽取占 6–8 次，校验修订占 2 次）；调用时附带 Schema 与既有实体表，避免重复新建节点。
 
-5. **最终自查与预算保护**
-   - 核查 `/app/output/result.json`、`/app/output/kg.json`、`/app/output/executed_queries.json`、`/app/output/kg.graphml`、`/app/output/kg_report.md` 与 `/app/output/graph_preview.png`。
-   - **预算护栏**：工具调用接近 40 次或耗时超过 600 秒时，立即基于已核验内容执行 `finalize.py` 交付有据 `partial` 结果。
+## 阶段 1：机器校验与对齐检查（脚本执行，零模型请求）
 
-## 关键科研与溯源原则（红线）
+```bash
+python3 /skills/weekly-skill/scripts/graph_validate.py work/graph.json <语料目录> --vocab /skills/weekly-skill/references/relations.csv --out work/validate.json
+```
 
-- **抽得准**：仅抽取论文中实际出现的实体与关系；`quote` 必须逐字复制自 `reader/*.md` 或 `find.py`。
-- **连得对**：明确区分 `direct_author_evidence`、`direct_tabular_evidence`、`prior_work_citation`、`indirect_speculation` 与 `negative_evidence`，完整保留实验条件、单位、否定与方向。
-- **对得齐**：**严禁将第一篇论文的根 DOI、标题或作者套用至第二篇**；按篇独立解释缩写（如不同论文对 `AP` 的定义不同）；同名通用材料、方法、模型或数据集在不同论文中自动通过 `instance_of` 保留各自实验实例并写入 `do_not_merge_records`，严禁强行合并不同条件或结果。
-- **定位真实**：JATS/JSON 段落须使用原生 `source_id` + `paragraph_id`，`pdf_page` 必须为 `null`（**严禁编造 `pdf_page=1`**）；同篇多格式文件去重后不计作跨篇证据；未报告或无法判断的问题须如实记入 `uncertainties` 或返回 `no_direct_evidence_unverifiable`。
+覆盖八类规则核验：`schema`（类型枚举与必填字段）、`verbatim`（边证据须在对应文档中逐字命中）、`relation`（受控关系词表）、`entity_real`（节点名或别名必须在文档中出现）、`direction`（端点存在性校验）、`conflict`（同主谓跨文档指向不同宾语，双边保留）、`merge_candidate`（规范化名同形，输出合并候选）。其中 `needs_human` 汇总 `verbatim`/`relation`/`entity_real`/`conflict` 四类人工复核项。
+
+## 阶段 2：图谱查询与多格式导出（脚本执行，零模型请求）
+
+```bash
+python3 /skills/weekly-skill/scripts/query_graph.py work/graph.json queries.json --out work/answers.json
+python3 /skills/weekly-skill/scripts/graph_export.py work/graph.json --outdir /app/output
+```
+
+- 支持四类查询模板（`entity`/`relation`/`document`/`path2`），每条命中结果均附证据片段；未命中查询须如实标记 `answerable=false` 并写明原因；
+- 统一导出 `nodes.csv`、`edges.csv`、`graph.graphml` 与 `graph.jsonld`。
+
+## 阶段 3：增量合并更新（存在新论文时）
+
+```bash
+python3 /skills/weekly-skill/scripts/incremental.py work/graph.json work/new_paper_graph.json --out work/graph_merged.json --report work/merge_report.json
+```
+
+保持既有节点编号不变，别名合并须记录对齐依据，跨文献冲突双边保留，并将 `merge_report` 的四类变动清单（`added`/`merged`/`conflicts`）写入 `change_records`。
+
+## 阶段 4：成果交付（必须完成）
+
+`/app/output/` 目录下应包含：`graph.json`、四格式导出文件、`queries.json`/`answers.json`、`validate.json`、`merge_report.json`（若有）及 `result.json`（含 `case_id`、`output_contract`、`status`、`uncertainty` 与 `change_records`）。
+
+**预算兜底**：若请求额度耗尽，应交付已完成抽取和校验的部分图谱，设置 `status: "partial"`，并将未覆盖到的文献列入 `uncertainty`。
+
+## 失败自查清单
+
+- [ ] 每个节点名称或别名是否均在其 `source_doc` 中真实出现？每条边的证据是否逐字命中原文？
+- [ ] 所有关系词是否均来自受控词表？是否杜绝了共现建边？
+- [ ] 所有别名合并是否均有据可查？同名异物对象是否保持分离？
+- [ ] 跨文献冲突是否做到双边保留并记入冲突清单？
+- [ ] 四种查询模板是否均配有具体示例及证据？未命中的查询是否注明原因？
+- [ ] 增量更新过程是否完整保留了既有编号？

@@ -1,0 +1,1 @@
+The study evaluates the humidity gradient using method B.

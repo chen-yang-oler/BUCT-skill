@@ -1,0 +1,1 @@
+Method A was evaluated only under dry conditions. No humidity-gradient tests were reported.

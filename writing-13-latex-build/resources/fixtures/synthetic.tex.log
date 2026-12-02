@@ -1,0 +1,14 @@
+SYNTHETIC BAD LOG FIXTURE ONLY; not a real compilation.
+This is pdfTeX, Version 3.14159265 (synthetic fixture; not a real compilation)
+(./main.tex
+LaTeX Warning: Reference `sec:absent' undefined on input line 7.
+! Undefined control sequence.
+l.9 \definitelynotacommand
+! LaTeX Error: \begin{alpha} on input line 10 ended by \end{beta}.
+l.11 \end{beta}
+)
+./chapter.tex:4: Too many }'s.
+! Package imaginary Error: Something opaque happened.
+l.22 \opaque
+LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
+End of synthetic fixture.

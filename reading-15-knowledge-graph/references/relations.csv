@@ -1,0 +1,31 @@
+increases,提升/增大（性能、数值上升）
+decreases,降低/减少（性能、数值下降）
+outperforms,优于（A 优于 B，需同条件）
+achieves,达到（取得某结果）
+enables,使能（A 使 B 可行）
+requires,依赖/需要（前置条件）
+improves,改进（相对基线）
+uses,使用（方法采用某组件/技术）
+causes,导致（因果关系，需直接证据）
+correlates-with,相关（相关非因果）
+is-a,是一种（实例/子类）
+part-of,组成部分
+evaluated-on,评测于（数据集/基准）
+trained-on,训练于（数据集）
+compared-with,与…比较（对照实验）
+consistent-with,与…一致（与某结论相符）
+contradicts,与…矛盾（明确指出冲突）
+derived-from,派生自（方法变体来源）
+applies-to,适用于（适用范围）
+limited-to,受限于（适用边界）
+reduces,减少（成本/误差/参数量）
+generalizes-to,泛化到（从…推广到…）
+introduces,提出（首次引入某概念/模块）
+extends,扩展（在 X 基础上扩展）
+replaces,替代（取代某组件）
+combines,结合（组合多个组件）
+shows,表明（实验/结果显示）
+reports,报告（给出数值/观察）
+observes,观察到（现象层面）
+hypothesizes,假设（作者推测，未证实）
+ablations,消融（消融实验结论）
